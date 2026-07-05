@@ -4,11 +4,20 @@ import { UserPlus, PaperPlaneRight, ChatCircle, X, MagnifyingGlass, Trash, Flag,
 import { API_BASE } from '../config/api';
 import M3ScreenHeader from './M3ScreenHeader';
 
+const CATEGORY_MAP = {
+  Tech: ['code', 'programming', 'python', 'javascript', 'react', 'html', 'css', 'web', 'app', 'java', 'c++', 'sql', 'git', 'developer', 'software'],
+  Design: ['design', 'figma', 'photoshop', 'ui', 'ux', 'illustrator', 'art', 'drawing', 'sketch', 'video', 'logo', 'graphics', 'creative'],
+  Academics: ['math', 'physics', 'chemistry', 'biology', 'exam', 'study', 'calculus', 'algebra', 'assignment', 'tutor', 'course', 'lecture'],
+  Languages: ['english', 'hindi', 'spanish', 'french', 'german', 'language', 'speak', 'writing', 'grammar', 'communication'],
+  Music: ['guitar', 'piano', 'singing', 'music', 'drums', 'song', 'audio', 'vocal', 'instruments']
+};
+
 export default function SkillSwapGrid({ currentUser, onUpdate, setActiveTab, onStartChat, hasReportedChats }) {
   const [gigs, setGigs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
   const [viewTab, setViewTab] = useState('listings');
   const [isScrolled, setIsScrolled] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState(null); // { message, onConfirm }
@@ -340,7 +349,15 @@ export default function SkillSwapGrid({ currentUser, onUpdate, setActiveTab, onS
 
   const currentStudentName = currentUser?.firstName?.toLowerCase() || 'kunal';
 
-  const listingsGigs = gigs.filter(gig => gig.Status === 'Active');
+  const listingsGigs = gigs
+    .filter(gig => gig.Status === 'Active')
+    .filter(gig => {
+      if (selectedCategory === 'All') return true;
+      const keywords = CATEGORY_MAP[selectedCategory] || [];
+      const offered = (gig.SkillOffered || '').toLowerCase();
+      const wanted = (gig.SkillWanted || '').toLowerCase();
+      return keywords.some(keyword => offered.includes(keyword) || wanted.includes(keyword));
+    });
 
   const ongoingGigs = isSuperAdmin
     ? gigs.filter(gig => gig.Status === 'Ongoing')
@@ -510,28 +527,51 @@ export default function SkillSwapGrid({ currentUser, onUpdate, setActiveTab, onS
           </div>
         )}
 
-        {/* MagnifyingGlass Input Filter */}
+        {/* MagnifyingGlass Input Filter & Quick Categories */}
         {viewTab === 'listings' && (
-          <div className="relative w-full shrink-0">
-            <span className="absolute inset-y-0 left-5 flex items-center pointer-events-none text-m3-outline z-10">
-              <MagnifyingGlass size={16} />
-            </span>
-            <input
-              type="text"
-              className="m3-filled-field !pl-12 !pr-10 !rounded-full !h-[48px] text-sm"
-              placeholder="Search for skills, listings, or students..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button 
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-m3-onSurfaceVariant hover:text-m3-onSurface cursor-pointer"
-                onClick={() => setSearchQuery('')}
-                type="button"
-              >
-                ✕
-              </button>
-            )}
+          <div className="flex flex-col gap-2.5 w-full shrink-0">
+            <div className="relative w-full">
+              <span className="absolute inset-y-0 left-5 flex items-center pointer-events-none text-m3-outline z-10">
+                <MagnifyingGlass size={16} />
+              </span>
+              <input
+                type="text"
+                className="m3-filled-field !pl-12 !pr-10 !rounded-full !h-[48px] text-sm"
+                placeholder="Search for skills, listings, or students..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button 
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-m3-onSurfaceVariant hover:text-m3-onSurface cursor-pointer"
+                  onClick={() => setSearchQuery('')}
+                  type="button"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex gap-2 select-none overflow-x-auto pb-0.5 scrollbar-hide">
+              {['All', 'Tech', 'Design', 'Academics', 'Languages', 'Music'].map((cat) => {
+                const isActive = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'bg-m3-primaryContainer border-m3-primary text-m3-onPrimaryContainer shadow-sm'
+                        : 'bg-m3-surfaceContainer border-m3-outlineVariant/30 text-m3-onSurfaceVariant hover:bg-m3-surfaceContainerHighest'
+                    }`}
+                    type="button"
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
